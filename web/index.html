@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Virtual Pet – Tamagotchi Style</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0D0D1A;
+            --bg-secondary: #141428;
+            --bg-card: #1C1C3A;
+            --accent-purple: #BB86FC;
+            --accent-cyan: #03DAC6;
+            --accent-pink: #CF6679;
+            --accent-orange: #FF9800;
+            --accent-blue: #03A9F4;
+            --accent-deep-purple: #7C4DFF;
+            --accent-green: #4CAF50;
+            --accent-yellow: #FFC107;
+            --accent-red: #F44336;
+            --text-primary: #E8E8F0;
+            --text-secondary: #9A9ABF;
+            --text-muted: #5C5C80;
+            --gold: #FFD700;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .phone-frame {
+            position: relative;
+            width: 390px;
+            min-height: 100vh;
+            max-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        /* ===== TOP BAR ===== */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px 8px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, rgba(20, 20, 40, 0.92) 0%, rgba(20, 20, 40, 0.6) 70%, transparent 100%);
+        }
+
+        .pet-name-area {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pet-name {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .edit-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            padding: 2px;
+            transition: color 0.2s;
+        }
+
+        .edit-btn:hover {
+            color: var(--accent-purple);
+        }
+
+        .sick-badge {
+            display: none;
+            background: rgba(244, 67, 54, 0.2);
+            color: var(--accent-red);
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 10px;
+            margin-left: 4px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .sick-badge.visible {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .stats-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .level-badge {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-deep-purple));
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 10px;
+        }
+
+        .coins-display {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gold);
+        }
+
+        /* ===== ROOM SCENE ===== */
+        .room-scene {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Wall */
+        .room-wall {
+            flex: 1;
+            background: linear-gradient(180deg, #2D1B4E 0%, #1E1338 40%, #1A1030 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Window */
+        .window {
+            position: absolute;
+            top: 55px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px;
+            height: 120px;
+            border: 6px solid #3D2A5C;
+            border-radius: 12px 12px 4px 4px;
+            background: linear-gradient(180deg, #1a3a5c 0%, #2d5a8e 30%, #e8a050 70%, #d4703a 100%);
+            box-shadow: inset 0 0 30px rgba(232, 160, 80, 0.2), 0 4px 20px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .window::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #3D2A5C;
+        }
+
+        .window::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 4px;
+            background: #3D2A5C;
+        }
+
+        /* Stars in window */
+        .star {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s ease-in-out infinite;
+        }
+
+        .star:nth-child(1) {
+            top: 15px;
+            left: 20px;
+            animation-delay: 0s;
+        }
+
+        .star:nth-child(2) {
+            top: 25px;
+            left: 80px;
+            animation-delay: 1.2s;
+        }
+
+        .star:nth-child(3) {
+            top: 10px;
+            left: 120px;
+            animation-delay: 0.6s;
+        }
+
+        .star:nth-child(4) {
+            top: 35px;
+            left: 50px;
+            animation-delay: 2s;
+        }
+
+        /* Moon */
+        .moon {
+            position: absolute;
+            top: 8px;
+            right: 20px;
+            width: 20px;
+            height: 20px;
+            background: #f5e6b8;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(245, 230, 184, 0.5);
+        }
+
+        .moon::after {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 5px;
+            width: 18px;
+            height: 18px;
+            background: #1a3a5c;
+            border-radius: 50%;
+        }
+
+        /* Curtains */
+        .curtain {
+            position: absolute;
+            top: 45px;
+            width: 28px;
+            height: 135px;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .curtain-left {
+            left: calc(50% - 108px);
+            background: linear-gradient(180deg, #6B3FA0, #4A2D70);
+        }
+
+        .curtain-right {
+            right: calc(50% - 108px);
+            background: linear-gradient(180deg, #6B3FA0, #4A2D70);
+        }
+
+        /* Picture frame */
+        .picture-frame {
+            position: absolute;
+            top: 70px;
+            width: 50px;
+            height: 40px;
+            border: 3px solid #5C4080;
+            border-radius: 3px;
+            background: linear-gradient(135deg, #3a2560, #2a1a48);
+        }
+
+        .picture-frame.left {
+            left: 20px;
+        }
+
+        .picture-frame.right {
+            right: 20px;
+        }
+
+        .picture-frame::after {
+            content: '🐾';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16px;
+            opacity: 0.6;
+        }
+
+        /* Shelf */
+        .shelf {
+            position: absolute;
+            bottom: 45%;
+            right: 15px;
+            width: 60px;
+            height: 6px;
+            background: #4A3570;
+            border-radius: 2px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .shelf-item {
+            position: absolute;
+            bottom: 6px;
+            font-size: 14px;
+        }
+
+        .shelf-item:nth-child(1) {
+            left: 5px;
+        }
+
+        .shelf-item:nth-child(2) {
+            left: 30px;
+        }
+
+        /* Floor */
+        .room-floor {
+            height: 35%;
+            background: linear-gradient(180deg, #2A1E40 0%, #1F1530 100%);
+            position: relative;
+            border-top: 4px solid #3D2A5C;
+        }
+
+        /* Rug */
+        .rug {
+            position: absolute;
+            bottom: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 20px;
+            background: linear-gradient(90deg, #6B3FA0, #9B59B6, #8E44AD, #6B3FA0);
+            border-radius: 50%;
+            opacity: 0.5;
+        }
+
+        /* Furniture: Lamp */
+        .lamp {
+            position: absolute;
+            bottom: 30%;
+            left: 25px;
+        }
+
+        .lamp-shade {
+            width: 30px;
+            height: 20px;
+            background: linear-gradient(180deg, #e8a050, #d4703a);
+            border-radius: 50% 50% 0 0;
+            position: relative;
+        }
+
+        .lamp-shade::after {
+            content: '';
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 30px;
+            background: #5C4080;
+        }
+
+        .lamp-base {
+            width: 20px;
+            height: 4px;
+            background: #5C4080;
+            border-radius: 2px;
+            margin-top: 30px;
+            margin-left: 5px;
+        }
+
+        .lamp-glow {
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle, rgba(232, 160, 80, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: glowPulse 4s ease-in-out infinite;
+        }
+
+        /* TV */
+        .tv {
+            position: absolute;
+            bottom: 30%;
+            right: 18px;
+            width: 56px;
+            height: 38px;
+            background: #111;
+            border: 3px solid #3D2A5C;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .tv-screen {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a3a6c, #0d2040);
+            animation: tvFlicker 8s ease-in-out infinite;
+        }
+
+        .tv-stand {
+            width: 30px;
+            height: 4px;
+            background: #3D2A5C;
+            margin: 2px auto 0;
+            border-radius: 0 0 3px 3px;
+        }
+
+        /* ===== CAT AVATAR ===== */
+        .cat-container {
+            position: absolute;
+            bottom: 28%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 180px;
+            height: 260px;
+            z-index: 50;
+            cursor: pointer;
+        }
+
+        .cat-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Idle Animations */
+        .cat-body-group {
+            animation: bodyBreathing 3s ease-in-out infinite;
+            transform-origin: center bottom;
+        }
+
+        .cat-tail {
+            animation: tailWag 2.5s ease-in-out infinite;
+            transform-origin: 85px 180px;
+        }
+
+        .cat-ear-left {
+            animation: earTwitchLeft 6s ease-in-out infinite;
+            transform-origin: 55px 25px;
+        }
+
+        .cat-ear-right {
+            animation: earTwitchRight 8s ease-in-out infinite;
+            transform-origin: 125px 25px;
+        }
+
+        .cat-eyes {
+            animation: eyeBlink 5s ease-in-out infinite;
+        }
+
+        .cat-whiskers-left,
+        .cat-whiskers-right {
+            animation: whiskerSway 4s ease-in-out infinite;
+        }
+
+        .cat-whiskers-right {
+            animation-delay: -2s;
+        }
+
+        .cat-arms {
+            transform-origin: center 130px;
+        }
+
+        /* Sleep state */
+        .cat-container.sleeping .cat-body-group {
+            animation: sleepBreathing 4s ease-in-out infinite;
+        }
+
+        .cat-container.sleeping .cat-tail {
+            animation: tailSleepSway 5s ease-in-out infinite;
+        }
+
+        .cat-container.sleeping .cat-eyes {
+            animation: none;
+        }
+
+        .cat-container.sleeping .cat-ear-left,
+        .cat-container.sleeping .cat-ear-right {
+            animation: none;
+        }
+
+        /* Sick state */
+        .cat-container.sick .cat-body-group {
+            animation: sickSway 3s ease-in-out infinite;
+        }
+
+        /* Action bounce */
+        .cat-container.action-bounce .cat-body-group {
+            animation: actionBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Poke reaction */
+        .cat-container.poked .cat-body-group {
+            animation: pokeReaction 0.5s ease-out;
+        }
+
+        /* ===== ZZZ BUBBLES ===== */
+        .zzz-container {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: none;
+            z-index: 60;
+        }
+
+        .zzz-container.visible {
+            display: block;
+        }
+
+        .zzz {
+            font-size: 18px;
+            color: var(--accent-purple);
+            font-weight: 800;
+            position: absolute;
+            opacity: 0;
+        }
+
+        .zzz:nth-child(1) {
+            animation: zzzFloat 3s ease-in-out infinite;
+            right: 0;
+            top: 0;
+        }
+
+        .zzz:nth-child(2) {
+            animation: zzzFloat 3s ease-in-out infinite 1s;
+            right: 15px;
+            top: -10px;
+            font-size: 14px;
+        }
+
+        .zzz:nth-child(3) {
+            animation: zzzFloat 3s ease-in-out infinite 2s;
+            right: 30px;
+            top: -20px;
+            font-size: 10px;
+        }
+
+        /* ===== FOOD PARTICLES ===== */
+        .particles-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 55;
+        }
+
+        .particle {
+            position: absolute;
+            font-size: 20px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* ===== STATUS BARS ===== */
+        .bottom-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: linear-gradient(0deg, rgba(13, 13, 26, 0.98) 0%, rgba(13, 13, 26, 0.95) 60%, rgba(13, 13, 26, 0.8) 85%, transparent 100%);
+            padding: 20px 16px 16px;
+        }
+
+        .status-section {
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 7px;
+        }
+
+        .status-icon {
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .status-info {
+            flex: 1;
+        }
+
+        .status-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1), background 0.5s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .status-value {
+            font-size: 12px;
+            font-weight: 700;
+            width: 38px;
+            text-align: right;
+            transition: color 0.3s ease;
+        }
+
+        .cooldown-indicator {
+            text-align: center;
+            padding: 4px;
+            font-size: 11px;
+            color: var(--accent-yellow);
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            height: 22px;
+        }
+
+        .cooldown-indicator.visible {
+            opacity: 1;
+        }
+
+        /* ===== ACTION BUTTONS ===== */
+        .actions-section {
+            display: flex;
+            justify-content: space-evenly;
+            align-items: flex-start;
+            padding-top: 4px;
+        }
+
+        .action-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-btn {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, transparent 60%);
+            border-radius: 50%;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.08);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .action-btn:active:not(:disabled) {
+            transform: translateY(-1px) scale(0.95);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            filter: grayscale(60%);
+        }
+
+        .action-btn.feed {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+        }
+
+        .action-btn.sleep {
+            background: linear-gradient(135deg, #7C4DFF, #512DA8);
+        }
+
+        .action-btn.bath {
+            background: linear-gradient(135deg, #03A9F4, #0277BD);
+        }
+
+        .action-btn.play {
+            background: linear-gradient(135deg, #E91E63, #AD1457);
+        }
+
+        .action-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .action-label.disabled {
+            color: var(--text-muted);
+        }
+
+        .action-cost {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+
+        /* ===== TOAST ===== */
+        .toast-container {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(30, 30, 60, 0.95);
+            backdrop-filter: blur(20px);
+            color: var(--text-primary);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(-16px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(187, 134, 252, 0.2);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ===== KEYFRAMES ===== */
+        @keyframes bodyBreathing {
+
+            0%,
+            100% {
+                transform: scaleY(1) translateY(0);
+            }
+
+            50% {
+                transform: scaleY(1.015) translateY(-2px);
+            }
+        }
+
+        @keyframes sleepBreathing {
+
+            0%,
+            100% {
+                transform: scaleY(1) translateY(0) rotate(-2deg);
+            }
+
+            50% {
+                transform: scaleY(1.025) translateY(-3px) rotate(2deg);
+            }
+        }
+
+        @keyframes sickSway {
+
+            0%,
+            100% {
+                transform: translateX(0) scaleY(0.98);
+            }
+
+            25% {
+                transform: translateX(-3px) scaleY(0.97);
+            }
+
+            75% {
+                transform: translateX(3px) scaleY(0.97);
+            }
+        }
+
+        @keyframes tailWag {
+
+            0%,
+            100% {
+                transform: rotate(-15deg);
+            }
+
+            50% {
+                transform: rotate(15deg);
+            }
+        }
+
+        @keyframes tailSleepSway {
+
+            0%,
+            100% {
+                transform: rotate(-5deg);
+            }
+
+            50% {
+                transform: rotate(5deg);
+            }
+        }
+
+        @keyframes earTwitchLeft {
+
+            0%,
+            85%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            88% {
+                transform: rotate(-8deg);
+            }
+
+            92% {
+                transform: rotate(3deg);
+            }
+
+            95% {
+                transform: rotate(-4deg);
+            }
+        }
+
+        @keyframes earTwitchRight {
+
+            0%,
+            80%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            83% {
+                transform: rotate(8deg);
+            }
+
+            87% {
+                transform: rotate(-3deg);
+            }
+
+            90% {
+                transform: rotate(4deg);
+            }
+        }
+
+        @keyframes eyeBlink {
+
+            0%,
+            42%,
+            46%,
+            100% {
+                transform: scaleY(1);
+            }
+
+            44% {
+                transform: scaleY(0.05);
+            }
+        }
+
+        @keyframes whiskerSway {
+
+            0%,
+            100% {
+                transform: rotate(-3deg);
+            }
+
+            50% {
+                transform: rotate(3deg);
+            }
+        }
+
+        @keyframes actionBounce {
+            0% {
+                transform: scaleY(1);
+            }
+
+            25% {
+                transform: scaleY(0.85) scaleX(1.1);
+            }
+
+            50% {
+                transform: scaleY(1.15) scaleX(0.9) translateY(-15px);
+            }
+
+            75% {
+                transform: scaleY(0.95) scaleX(1.05);
+            }
+
+            100% {
+                transform: scaleY(1);
+            }
+        }
+
+        @keyframes pokeReaction {
+            0% {
+                transform: scale(1);
+            }
+
+            20% {
+                transform: scale(0.9) translateX(-5px);
+            }
+
+            40% {
+                transform: scale(1.05) translateX(3px);
+            }
+
+            60% {
+                transform: scale(0.98);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes zzzFloat {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.5);
+            }
+
+            30% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-40px) scale(1.2);
+            }
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(200%);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes glowPulse {
+
+            0%,
+            100% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes tvFlicker {
+
+            0%,
+            95%,
+            100% {
+                opacity: 1;
+            }
+
+            96% {
+                opacity: 0.7;
+            }
+
+            97% {
+                opacity: 1;
+            }
+
+            98% {
+                opacity: 0.8;
+            }
+        }
+
+        @keyframes particleFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-60px) scale(0.3) rotate(40deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="toast-container">
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="phone-frame">
+        <!-- TOP BAR -->
+        <div class="top-bar">
+            <div class="pet-name-area">
+                <span class="pet-name" id="petName">Meu Pet</span>
+                <button class="edit-btn" onclick="editPetName()">✏️</button>
+                <span class="sick-badge" id="sickBadge">⚠️ Doente</span>
+            </div>
+            <div class="stats-area">
+                <span class="level-badge" id="levelBadge">LVL 1</span>
+                <span class="coins-display">🪙 <span id="coinsValue">50</span></span>
+            </div>
+        </div>
+
+        <!-- ROOM SCENE -->
+        <div class="room-scene">
+            <div class="room-wall">
+                <!-- Window -->
+                <div class="window">
+                    <div class="star"></div>
+                    <div class="star"></div>
+                    <div class="star"></div>
+                    <div class="star"></div>
+                    <div class="moon"></div>
+                </div>
+                <!-- Curtains -->
+                <div class="curtain curtain-left"></div>
+                <div class="curtain curtain-right"></div>
+                <!-- Picture frames -->
+                <div class="picture-frame left"></div>
+                <div class="picture-frame right"></div>
+                <!-- Shelf -->
+                <div class="shelf">
+                    <span class="shelf-item">📚</span>
+                    <span class="shelf-item">🏆</span>
+                </div>
+            </div>
+
+            <div class="room-floor">
+                <!-- Rug -->
+                <div class="rug"></div>
+                <!-- Lamp -->
+                <div class="lamp">
+                    <div class="lamp-glow"></div>
+                    <div class="lamp-shade"></div>
+                    <div class="lamp-base"></div>
+                </div>
+                <!-- TV -->
+                <div class="tv">
+                    <div class="tv-screen"></div>
+                </div>
+                <div class="tv-stand"
+                    style="position:absolute;bottom:calc(30% - 4px);right:31px;width:30px;height:4px;background:#3D2A5C;border-radius:0 0 3px 3px;">
+                </div>
+            </div>
+
+            <!-- CAT AVATAR -->
+            <div class="cat-container" id="catContainer" onclick="pokePet()">
+                <div class="zzz-container" id="zzzContainer">
+                    <span class="zzz">Z</span><span class="zzz">Z</span><span class="zzz">Z</span>
+                </div>
+                <div class="particles-container" id="particlesContainer"></div>
+                <svg class="cat-svg" viewBox="0 0 180 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <g class="cat-body-group">
+                        <!-- TAIL -->
+                        <path class="cat-tail" d="M130 185 Q160 170 165 140 Q170 110 155 95 Q145 85 140 90"
+                            stroke="#6B6B6B" stroke-width="8" stroke-linecap="round" fill="none" />
+
+                        <!-- LEGS -->
+                        <g class="cat-legs">
+                            <!-- Left leg -->
+                            <rect x="55" y="210" width="22" height="38" rx="10" fill="#7A7A7A" />
+                            <ellipse cx="66" cy="248" rx="14" ry="6" fill="#6B6B6B" />
+                            <!-- Right leg -->
+                            <rect x="103" y="210" width="22" height="38" rx="10" fill="#7A7A7A" />
+                            <ellipse cx="114" cy="248" rx="14" ry="6" fill="#6B6B6B" />
+                        </g>
+
+                        <!-- BODY -->
+                        <ellipse cx="90" cy="180" rx="52" ry="55" fill="#8A8A8A" />
+                        <ellipse cx="90" cy="185" rx="40" ry="42" fill="#B0B0B0" opacity="0.3" />
+                        <!-- Belly highlight -->
+                        <ellipse cx="90" cy="190" rx="28" ry="30" fill="#A0A0A0" opacity="0.2" />
+
+                        <!-- ARMS -->
+                        <g class="cat-arms">
+                            <!-- Left arm -->
+                            <path d="M42 155 Q30 175 35 200 Q38 210 45 205" stroke="#7A7A7A" stroke-width="16"
+                                stroke-linecap="round" fill="none" />
+                            <ellipse cx="41" cy="205" rx="8" ry="6" fill="#6B6B6B" />
+                            <!-- Right arm -->
+                            <path d="M138 155 Q150 175 145 200 Q142 210 135 205" stroke="#7A7A7A" stroke-width="16"
+                                stroke-linecap="round" fill="none" />
+                            <ellipse cx="139" cy="205" rx="8" ry="6" fill="#6B6B6B" />
+                        </g>
+
+                        <!-- HEAD -->
+                        <g class="cat-head">
+                            <!-- Ears -->
+                            <polygon class="cat-ear-left" points="45,55 55,10 75,50" fill="#8A8A8A" />
+                            <polygon points="50,50 57,20 70,48" fill="#D4A0A0" opacity="0.5" />
+                            <polygon class="cat-ear-right" points="105,50 125,10 135,55" fill="#8A8A8A" />
+                            <polygon points="110,48 123,20 130,50" fill="#D4A0A0" opacity="0.5" />
+
+                            <!-- Head shape -->
+                            <ellipse cx="90" cy="75" rx="48" ry="42" fill="#8A8A8A" />
+
+                            <!-- Face patch -->
+                            <ellipse cx="90" cy="85" rx="32" ry="28" fill="#A0A0A0" opacity="0.2" />
+
+                            <!-- Eyes -->
+                            <g class="cat-eyes">
+                                <!-- Left eye -->
+                                <ellipse cx="72" cy="70" rx="12" ry="13" fill="white" />
+                                <ellipse class="cat-pupil-left" cx="74" cy="72" rx="7" ry="8" fill="#2D1B4E" />
+                                <ellipse cx="77" cy="68" rx="3" ry="3.5" fill="white" opacity="0.8" />
+                                <!-- Right eye -->
+                                <ellipse cx="108" cy="70" rx="12" ry="13" fill="white" />
+                                <ellipse class="cat-pupil-right" cx="110" cy="72" rx="7" ry="8" fill="#2D1B4E" />
+                                <ellipse cx="113" cy="68" rx="3" ry="3.5" fill="white" opacity="0.8" />
+                            </g>
+
+                            <!-- Closed eyes (for sleeping) -->
+                            <g class="cat-eyes-closed" style="display:none;">
+                                <path d="M60 72 Q72 80 84 72" stroke="#2D1B4E" stroke-width="3" stroke-linecap="round"
+                                    fill="none" />
+                                <path d="M96 72 Q108 80 120 72" stroke="#2D1B4E" stroke-width="3" stroke-linecap="round"
+                                    fill="none" />
+                            </g>
+
+                            <!-- Sick eyes (spirals) -->
+                            <g class="cat-eyes-sick" style="display:none;">
+                                <circle cx="72" cy="72" r="10" fill="white" />
+                                <path d="M72 62 Q82 72 72 82 Q62 72 72 66 Q76 72 72 76 Q68 72 72 70" stroke="#F44336"
+                                    stroke-width="2" fill="none" />
+                                <circle cx="108" cy="72" r="10" fill="white" />
+                                <path d="M108 62 Q118 72 108 82 Q98 72 108 66 Q112 72 108 76 Q104 72 108 70"
+                                    stroke="#F44336" stroke-width="2" fill="none" />
+                            </g>
+
+                            <!-- Nose -->
+                            <ellipse cx="90" cy="88" rx="5" ry="3.5" fill="#D4A0A0" />
+
+                            <!-- Mouth -->
+                            <g class="cat-mouth-normal">
+                                <path d="M82 93 Q86 98 90 93 Q94 98 98 93" stroke="#7A6060" stroke-width="2"
+                                    stroke-linecap="round" fill="none" />
+                            </g>
+                            <g class="cat-mouth-happy" style="display:none;">
+                                <path d="M78 90 Q84 102 90 90 Q96 102 102 90" stroke="#7A6060" stroke-width="2"
+                                    stroke-linecap="round" fill="none" />
+                            </g>
+
+                            <!-- Whiskers -->
+                            <g class="cat-whiskers-left" style="transform-origin: 60px 90px;">
+                                <line x1="18" y1="78" x2="56" y2="85" stroke="#A0A0A0" stroke-width="1.5"
+                                    opacity="0.6" />
+                                <line x1="15" y1="88" x2="55" y2="90" stroke="#A0A0A0" stroke-width="1.5"
+                                    opacity="0.6" />
+                                <line x1="18" y1="98" x2="56" y2="95" stroke="#A0A0A0" stroke-width="1.5"
+                                    opacity="0.6" />
+                            </g>
+                            <g class="cat-whiskers-right" style="transform-origin: 120px 90px;">
+                                <line x1="124" y1="85" x2="162" y2="78" stroke="#A0A0A0" stroke-width="1.5"
+                                    opacity="0.6" />
+                                <line x1="125" y1="90" x2="165" y2="88" stroke="#A0A0A0" stroke-width="1.5"
+                                    opacity="0.6" />
+                                <line x1="124" y1="95" x2="162" y2="98" stroke="#A0A0A0" stroke-width="1.5"
+                                    opacity="0.6" />
+                            </g>
+
+                            <!-- Thermometer for sick state -->
+                            <g class="cat-thermometer" style="display:none;">
+                                <rect x="95" y="88" width="4" height="22" rx="2" fill="white"
+                                    transform="rotate(30, 97, 99)" />
+                                <circle cx="96" cy="108" r="4" fill="#F44336" transform="rotate(30, 97, 99)" />
+                            </g>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+        </div>
+
+        <!-- BOTTOM PANEL -->
+        <div class="bottom-panel">
+            <div class="status-section">
+                <div class="status-bar">
+                    <span class="status-icon">🍖</span>
+                    <div class="status-info">
+                        <div class="status-label">Fome</div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="hungerBar"></div>
+                        </div>
+                    </div>
+                    <span class="status-value" id="hungerValue">100%</span>
+                </div>
+                <div class="status-bar">
+                    <span class="status-icon">⚡</span>
+                    <div class="status-info">
+                        <div class="status-label">Energia</div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="energyBar"></div>
+                        </div>
+                    </div>
+                    <span class="status-value" id="energyValue">100%</span>
+                </div>
+                <div class="status-bar">
+                    <span class="status-icon">🛁</span>
+                    <div class="status-info">
+                        <div class="status-label">Higiene</div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="hygieneBar"></div>
+                        </div>
+                    </div>
+                    <span class="status-value" id="hygieneValue">100%</span>
+                </div>
+                <div class="status-bar">
+                    <span class="status-icon">❤️</span>
+                    <div class="status-info">
+                        <div class="status-label">Felicidade</div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="happinessBar"></div>
+                        </div>
+                    </div>
+                    <span class="status-value" id="happinessValue">100%</span>
+                </div>
+            </div>
+
+            <div class="cooldown-indicator" id="cooldownIndicator">⏳ Cooldown...</div>
+
+            <div class="actions-section">
+                <div class="action-col">
+                    <button class="action-btn feed" id="btnFeed" onclick="feedPet()">🍖</button>
+                    <span class="action-label">Alimentar</span>
+                    <span class="action-cost">10 🪙</span>
+                </div>
+                <div class="action-col">
+                    <button class="action-btn sleep" id="btnSleep" onclick="sleepPet()">🌙</button>
+                    <span class="action-label">Dormir</span>
+                    <span class="action-cost">Grátis</span>
+                </div>
+                <div class="action-col">
+                    <button class="action-btn bath" id="btnBath" onclick="bathPet()">🚿</button>
+                    <span class="action-label">Banho</span>
+                    <span class="action-cost">5 🪙</span>
+                </div>
+                <div class="action-col">
+                    <button class="action-btn play" id="btnPlay" onclick="playWithPet()">🎮</button>
+                    <span class="action-label">Brincar</span>
+                    <span class="action-cost">+5 🪙</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DECAY_INTERVAL = 30000;
+        const COOLDOWN_MS = 3000;
+        const SLEEP_DURATION = 5000;
+        const SAVE_KEY = 'virtual_pet_state_v2';
+
+        let state = {
+            hunger: 100, energy: 100, hygiene: 100, happiness: 100,
+            petName: 'Meu Pet', petAge: 0, coins: 50, level: 1,
+            isSick: false, isSleeping: false, isActionCoolingDown: false,
+            lastUpdateTime: Date.now()
+        };
+        let toastTimeout = null;
+
+        function init() {
+            loadGameState();
+            renderAll();
+            startDecayLoop();
+        }
+
+        function renderAll() {
+            document.getElementById('petName').textContent = state.petName;
+            document.getElementById('levelBadge').textContent = `LVL ${state.level}`;
+            document.getElementById('coinsValue').textContent = state.coins;
+
+            renderBar('hunger', state.hunger);
+            renderBar('energy', state.energy);
+            renderBar('hygiene', state.hygiene);
+            renderBar('happiness', state.happiness);
+
+            // Cat avatar state
+            const cat = document.getElementById('catContainer');
+            const zzzC = document.getElementById('zzzContainer');
+            const eyesOpen = document.querySelector('.cat-eyes');
+            const eyesClosed = document.querySelector('.cat-eyes-closed');
+            const eyesSick = document.querySelector('.cat-eyes-sick');
+            const mouthNormal = document.querySelector('.cat-mouth-normal');
+            const mouthHappy = document.querySelector('.cat-mouth-happy');
+            const thermometer = document.querySelector('.cat-thermometer');
+
+            cat.classList.remove('sleeping', 'sick');
+            eyesOpen.style.display = '';
+            eyesClosed.style.display = 'none';
+            eyesSick.style.display = 'none';
+            mouthNormal.style.display = '';
+            mouthHappy.style.display = 'none';
+            thermometer.style.display = 'none';
+            zzzC.classList.remove('visible');
+
+            if (state.isSleeping) {
+                cat.classList.add('sleeping');
+                eyesOpen.style.display = 'none';
+                eyesClosed.style.display = '';
+                zzzC.classList.add('visible');
+            } else if (state.isSick) {
+                cat.classList.add('sick');
+                eyesOpen.style.display = 'none';
+                eyesSick.style.display = '';
+                thermometer.style.display = '';
+            }
+
+            // Happy mouth when happiness > 70
+            if (!state.isSleeping && !state.isSick && state.happiness > 70) {
+                mouthNormal.style.display = 'none';
+                mouthHappy.style.display = '';
+            }
+
+            document.getElementById('sickBadge').classList.toggle('visible', state.isSick);
+            document.getElementById('cooldownIndicator').classList.toggle('visible', state.isActionCoolingDown);
+
+            const allDisabled = state.isActionCoolingDown || state.isSleeping;
+            document.getElementById('btnFeed').disabled = allDisabled;
+            document.getElementById('btnBath').disabled = allDisabled;
+            document.getElementById('btnPlay').disabled = allDisabled;
+            document.getElementById('btnSleep').disabled = state.isActionCoolingDown;
+        }
+
+        function renderBar(name, value) {
+            const bar = document.getElementById(name + 'Bar');
+            const valEl = document.getElementById(name + 'Value');
+            const clamped = Math.max(0, Math.min(100, value));
+            bar.style.width = clamped + '%';
+            valEl.textContent = Math.round(clamped) + '%';
+            let color = clamped >= 70 ? '#4CAF50' : clamped >= 40 ? '#FFC107' : '#F44336';
+            bar.style.background = color;
+            valEl.style.color = color;
+        }
+
+        // — Actions —
+        function triggerActionAnim() {
+            const cat = document.getElementById('catContainer');
+            cat.classList.remove('action-bounce');
+            void cat.offsetWidth;
+            cat.classList.add('action-bounce');
+            setTimeout(() => cat.classList.remove('action-bounce'), 700);
+        }
+
+        function spawnParticles(emoji, count) {
+            const container = document.getElementById('particlesContainer');
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.textContent = emoji;
+                p.style.left = (40 + Math.random() * 100) + 'px';
+                p.style.top = (60 + Math.random() * 60) + 'px';
+                p.style.animation = `particleFloat ${0.8 + Math.random() * 0.8}s ease-out forwards`;
+                p.style.animationDelay = (Math.random() * 0.3) + 's';
+                container.appendChild(p);
+                setTimeout(() => p.remove(), 2000);
+            }
+        }
+
+        function feedPet() {
+            if (state.isActionCoolingDown || state.isSleeping) { showToast(state.isSleeping ? 'O pet está dormindo! 💤' : 'Aguarde o cooldown...'); return; }
+            if (state.coins < 10) { showToast('Moedas insuficientes! (precisa 10 🪙)'); return; }
+            state.hunger = Math.min(100, state.hunger + 30);
+            state.happiness = Math.min(100, state.happiness + 5);
+            state.coins -= 10;
+            showToast('Nhom nhom! 🍖 (-10 🪙)');
+            triggerActionAnim();
+            spawnParticles('🍖', 5);
+            startCooldown(); saveGameState(); renderAll();
+        }
+
+        function sleepPet() {
+            if (state.isActionCoolingDown || state.isSleeping) { showToast(state.isSleeping ? 'Já está dormindo! 💤' : 'Aguarde o cooldown...'); return; }
+            state.isSleeping = true;
+            showToast('Zzz... dormindo 💤');
+            renderAll();
+            setTimeout(() => {
+                state.energy = Math.min(100, state.energy + 50);
+                state.hunger = Math.max(0, state.hunger - 10);
+                state.isSleeping = false;
+                showToast('Acordou cheio de energia! ⚡');
+                triggerActionAnim();
+                spawnParticles('⚡', 4);
+                saveGameState(); renderAll();
+            }, SLEEP_DURATION);
+        }
+
+        function bathPet() {
+            if (state.isActionCoolingDown || state.isSleeping) { showToast(state.isSleeping ? 'O pet está dormindo! 💤' : 'Aguarde o cooldown...'); return; }
+            if (state.coins < 5) { showToast('Moedas insuficientes! (precisa 5 🪙)'); return; }
+            state.hygiene = Math.min(100, state.hygiene + 40);
+            state.happiness = Math.min(100, state.happiness + 10);
+            state.coins -= 5;
+            showToast('Limpinho! 🛁 (-5 🪙)');
+            triggerActionAnim();
+            spawnParticles('💧', 6);
+            startCooldown(); saveGameState(); renderAll();
+        }
+
+        function playWithPet() {
+            if (state.isActionCoolingDown || state.isSleeping) { showToast(state.isSleeping ? 'O pet está dormindo! 💤' : 'Aguarde o cooldown...'); return; }
+            state.happiness = Math.min(100, state.happiness + 20);
+            state.energy = Math.max(0, state.energy - 15);
+            state.coins += 5;
+            showToast('Diversão! 🎮 (+5 🪙)');
+            triggerActionAnim();
+            spawnParticles('⭐', 5);
+            startCooldown(); saveGameState(); renderAll();
+        }
+
+        function pokePet() {
+            if (state.isSleeping) return;
+            const cat = document.getElementById('catContainer');
+            cat.classList.remove('poked');
+            void cat.offsetWidth;
+            cat.classList.add('poked');
+            setTimeout(() => cat.classList.remove('poked'), 600);
+            showToast('Miau! 🐱');
+        }
+
+        function startCooldown() {
+            state.isActionCoolingDown = true;
+            renderAll();
+            setTimeout(() => { state.isActionCoolingDown = false; renderAll(); }, COOLDOWN_MS);
+        }
+
+        // — Decay —
+        function startDecayLoop() {
+            setInterval(() => {
+                if (!state.isSleeping) {
+                    applyDecay(1);
+                    checkPetHealth();
+                    saveGameState(); renderAll();
+                }
+            }, DECAY_INTERVAL);
+        }
+
+        function applyDecay(cycles) {
+            state.hunger = Math.max(0, state.hunger - 5 * cycles);
+            state.energy = Math.max(0, state.energy - 3 * cycles);
+            state.hygiene = Math.max(0, state.hygiene - 2 * cycles);
+            state.happiness = Math.max(0, state.happiness - 4 * cycles);
+            if (state.hunger < 20 || state.energy < 20 || state.hygiene < 20)
+                state.happiness = Math.max(0, state.happiness - 10 * cycles);
+        }
+
+        function checkPetHealth() {
+            let c = 0;
+            if (state.hunger < 20) c++;
+            if (state.energy < 20) c++;
+            if (state.hygiene < 20) c++;
+            if (state.happiness < 20) c++;
+            const wasSick = state.isSick;
+            state.isSick = c >= 2;
+            if (state.isSick && !wasSick) showToast('⚠️ Seu pet está doente!');
+        }
+
+        // — Persistence —
+        function saveGameState() {
+            state.lastUpdateTime = Date.now();
+            localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        }
+
+        function loadGameState() {
+            const saved = localStorage.getItem(SAVE_KEY);
+            if (!saved) return;
+            try {
+                const p = JSON.parse(saved);
+                Object.assign(state, p);
+                state.isSleeping = false;
+                state.isActionCoolingDown = false;
+                const elapsed = Date.now() - state.lastUpdateTime;
+                const offCycles = Math.min(100, Math.floor(elapsed / DECAY_INTERVAL));
+                if (offCycles > 0) { applyDecay(offCycles); checkPetHealth(); }
+            } catch (e) { console.error(e); }
+        }
+
+        function editPetName() {
+            const n = prompt('Nome do seu pet:', state.petName);
+            if (n && n.trim()) { state.petName = n.trim(); saveGameState(); renderAll(); showToast(`Agora se chama ${state.petName}! 🎉`); }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.classList.add('show');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
